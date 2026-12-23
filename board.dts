@@ -4,11 +4,14 @@
 // Hardware profile verified from mainline Linux 7.3 bring-up (sm7125-samsung-gta4xlvewifi.dts)
 // and Samsung P613XXS8CYE1 ABL reverse engineering.
 //
-// Hardware not yet modeled in upstream HakiOS board schema (tracked for upcoming drivers):
-//   - Touchscreen: Himax HX83102E over SPI6 (0x00a80000, CS TLMM 62, IRQ TLMM 9, RST TLMM 32, 7 MHz)
-//   - S Pen:       Wacom W9019 EMR over I2C7 (0x00a84000 @ 0x54, AVDD pm6150l_l7 3.3V, IRQ TLMM 66, FWE TLMM 67)
+// Verified drivers wired in tui2019/hakios-xnu-kernel branch gta4xlve:
+//   - GPU:         Adreno 618 (legacy GMU, SM7125 crypto interconnect CE0 -> SN9 -> SN0)
+//   - Touchscreen: Himax HX83102E over SPI6 (0x00a80000, Mode 3, 7 MHz, TLMM NORTH CS 62, IRQ 9, RST 32)
+//   - S Pen:       Wacom W9019 EMR over I2C7 (0x00a84000 @ 0x54, ldoc7 3.3V, TLMM NORTH IRQ 66, FWE 67)
+//   - Battery/FG:  Silicon Mitus SM5714 on I2C4 (0x00890000, TLMM WEST 115/116, charger @ 0x49, FG @ 0x71)
+//
+// Remaining hardware tracked for Phase 1 (after live device/firmware dump):
 //   - Speakers:    2x TI TAS2562 on I2C0 (0x00880000 @ 0x4c, 0x4d, shutdown TLMM 94, QUIN_MI2S_RX SD1)
-//   - Battery/FG:  Silicon Mitus SM5714 on I2C4 (0x00890000, charger @ 0x49, fuel gauge @ 0x71)
 //   - LCD Bias:    Renesas ISL98608 on I2C2 (0x00888000 @ 0x29, enable TLMM 55, +/-5.5V)
 //   - Wi-Fi / BT:  Qualcomm WCN3990 (MPSS @ 0x8b000000, rmtfs @ 0xb5000000 0x202000) + WCN3991 BT (UART3)
 / {
@@ -16,9 +19,9 @@
 	description = "Samsung Galaxy Tab S6 Lite (2022) Wi-Fi (SM-P613)";
 	soc = "sm7125";
 
-	// Start conservative for early bring-up; enable additional drivers as verified on hardware.
-	// gpu-a618 is supported by tui2019/hakios-xnu-kernel branch gta4xlve.
-	features = "cpufreq-epss", "buttons-pmic", "gpu-a618";
+	// Verified SM-P613 drivers supported by tui2019/hakios-xnu-kernel branch gta4xlve.
+	// Each driver remains safely off unless explicitly opted in via boot-args (gpu=1, touchscreen=1, stylus=1, battery=1).
+	features = "cpufreq-epss", "ddr-rpmh", "buttons-pmic", "gpu-a618", "touch-hx83102e", "stylus-w9019", "battery-sm5714";
 
 	// Panel: 10.4" BOE TV104WUM LCD (1200x2000 @ 60Hz, video mode, ISL98608 bias).
 	// Use software backlight until DCS/PWM curve (Samsung tft_pwm 0..425 -> 0..3553) is wired.
@@ -51,6 +54,21 @@
 	loader {
 		fb-base = <0x9C000000>;
 	};
+
+	// Zero-repartitioning storage layout (zero GPT changes, zero FRP risk):
+	// Uncomment and fill in the exact GPT GUIDs and 4096-byte LBAs from your tablet's `sgdisk -i <userdata> /dev/block/sda`.
+	// With this enabled, boot with `root_apfs=ufs_super var_apfs=1 ufs_write=1 ufs=2 ufs_native=1` to place
+	// read-only iPadOS 27 system + cryptexes in `super` (8.28 GiB) and writable `/private/var` across all of `userdata` (~49 GiB).
+	// storage {
+	// 	partition = "userdata";
+	// 	system-partition = "super";
+	// 	type-guid = "00000000-0000-0000-0000-000000000000";
+	// 	unique-guid = "00000000-0000-0000-0000-000000000000";
+	// 	first-lba = <0>;
+	// 	last-lba = <0>;
+	// 	write-first = <0>;
+	// 	var-first = <0>;
+	// };
 
 	// Default boot arguments for SM-P613:
 	//   - vtimer_intid=19 is mandatory on SM7125 (EL1 virtual timer is PPI 3 = INTID 19, not 27)

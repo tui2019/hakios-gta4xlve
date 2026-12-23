@@ -42,12 +42,12 @@ def pad(data: bytes, p: int = PAGE_SIZE) -> bytes:
 
 
 def wrap_dtbo_v0(dtb_overlay: bytes) -> bytes:
-    """Wrap a single compiled overlay DTB in a 64-byte mkdtboimg v0 container."""
+    """Wrap a single compiled overlay DTB in a 64-byte mkdtboimg v0 container (matching P613XXS8CYE1 dtbo.img)."""
     header_size = 32
     entry_size = 32
     offset = header_size + entry_size
     total_size = offset + len(dtb_overlay)
-    hdr = struct.pack(">IIIIIIII", DTBO_MAGIC, total_size, header_size, entry_size, 1, header_size, 0, 0)
+    hdr = struct.pack(">IIIIIIII", DTBO_MAGIC, total_size, header_size, entry_size, 1, header_size, PAGE_SIZE, 0)
     entry = struct.pack(">IIIIIIII", len(dtb_overlay), offset, 0, 0, 0, 0, 0, 0)
     return hdr + entry + dtb_overlay
 
@@ -96,10 +96,11 @@ def build_bootimg_v2(
 ) -> bytes:
     """Pack an Android boot image v2 (with optional embedded recovery_dtbo)."""
     kernel_addr = 0x00008000
-    ramdisk_addr = 0x01000000
+    ramdisk_addr = 0x02000000
     second_addr = 0x00000000
-    tags_addr = 0x00000100
+    tags_addr = 0x01E00000
     dtb_addr = 0x01F00000
+    os_version = 0x16000195  # matches stock P613XXS8CYE1 boot.img
 
     h = hashlib.sha1()
     for blob in (kernel_gz, ramdisk, b"", recovery_dtbo, dtb):
@@ -120,8 +121,8 @@ def build_bootimg_v2(
         len(ramdisk), ramdisk_addr,
         0, second_addr,
         tags_addr, PAGE_SIZE,
-        2,  # header_version
-        0,  # os_version
+        2,           # header_version
+        os_version,  # os_version
         name,
         cmd_main,
         img_id,

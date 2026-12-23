@@ -1,0 +1,22 @@
+# Never commit proprietary firmware, Apple IPSW/identity data, or local build outputs.
+firmware/
+build/
+out/
+*.payload
+*.ipsw
+*.im4p
+*.apfs
+*.dmg
+*.img
+*.dtb
+*.dtbo
+*.mbn
+*.bin
+DeviceTree*.bin
+identity.bin
+phone.dts
+dts-android/
+.DS_Store
+
+__pycache__/
+*.pyc

@@ -1,0 +1,40 @@
+name: check
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  KERNEL_REPOSITORY: tui2019/hakios-xnu-kernel
+  KERNEL_REF: gta4xlve
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: phone
+      - uses: actions/checkout@v5
+        with:
+          repository: ${{ env.KERNEL_REPOSITORY }}
+          ref: ${{ env.KERNEL_REF }}
+          path: kernel
+      - name: Install dtc
+        run: sudo apt-get update -q && sudo apt-get install -y -q device-tree-compiler
+      - name: Import gta4xlve package into kernel tree
+        run: kernel/tools/device.py add --from "$GITHUB_WORKSPACE/phone"
+      - name: Validate board and SoC files
+        run: |
+          kernel/tools/boards.py check
+          kernel/tools/boards.py status gta4xlve
+      - name: Verify Samsung ABL DTBO fixup overlay compiles cleanly
+        run: |
+          dtc -@ -I dts -O dtb -o /tmp/overlay-fixups.dtbo phone/dtbo/overlay-gta4xlve-fixups.dts
+          strings /tmp/overlay-fixups.dtbo | grep -q "__fixups__"
+          python3 -m py_compile phone/tools/mk-samsung-recovery.py

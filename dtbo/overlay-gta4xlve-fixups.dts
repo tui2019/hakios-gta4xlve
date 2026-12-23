@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: MIT
+/*
+ * Minimal DTBO fixup overlay for Samsung SM-P613 (gta4xlvewifi) ABL.
+ *
+ * Verified by reverse-engineering P613XXS8CYE1 LinuxLoader.efi (ufdt_overlay_apply
+ * at 0x46440..0x46470): Samsung's libufdt unconditionally requires BOTH:
+ *   1. /__symbols__ in the base DTB (compile base DTB with: dtc -@ -p 4096)
+ *   2. /__fixups__ in the overlay DTBO (even with zero fragments, or one no-op fragment)
+ *
+ * When packed as recovery_dtbo inside a header v2 recovery.img, ABL overlays this
+ * onto the recovery DTB and NEVER requires modifying the stock dtbo or boot partitions.
+ */
+/dts-v1/;
+/plugin/;
+
+/ {
+	compatible = "samsung,gta4xlvewifi", "qcom,sm7125";
+	qcom,msm-id = <0x1bb 0x0>;
+	qcom,board-id = <0x22 0x0>;
+
+	fragment@0 {
+		target = <&reserved_memory>;
+		__overlay__ {
+			/* No-op marker so dtc -@ emits a valid /__fixups__ node */
+		};
+	};
+};

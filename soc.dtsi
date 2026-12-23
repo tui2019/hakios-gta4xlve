@@ -36,6 +36,16 @@
 
 	smmu {
 		apps = <0x15000000>;
+		audio-stream = <0x1001 0x0>;    // verified in stock P613XXS8CYE1 DTB (qcom,msm-audio-ion)
+		wifi-stream = <0xc0 0x1>;       // SM7125 WCN3990 icnss@18800000
+	};
+
+	ipc {
+		aoss = <0x0c300000>;            // verified in stock P613XXS8CYE1 DTB (qcom,qmp-aop@c300000)
+		ipcc = <0x17c00000>;            // SM7125 APCS mailbox@17c00000 (doorbell +0xc)
+		smem = <0x80900000>;            // verified in stock P613XXS8CYE1 DTB (smem@80900000)
+		smem-size = <0x200000>;
+		smem-lock = <0x01f43000>;       // tcsr_mutex 3 (0x1f40000 + 3*0x1000)
 	};
 
 	rpmh {

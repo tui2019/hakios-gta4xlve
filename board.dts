@@ -24,10 +24,24 @@
 	features = "cpufreq-epss", "ddr-rpmh", "buttons-pmic", "gpu-a618", "touch-hx83102e", "stylus-w9019", "battery-sm5714";
 
 	// Panel: 10.4" BOE TV104WUM LCD (1200x2000 @ 60Hz, video mode, ISL98608 bias).
-	// Use software backlight until DCS/PWM curve (Samsung tft_pwm 0..425 -> 0..3553) is wired.
+	// Verified verbatim from stock 4.14 ss_dsi_panel_HX83102_TV104WUM.c + dsi_panel_HX83102_TV104WUM_wuxga_video.dtsi:
+	// MIPI DCS 0x51, 2 bytes MSB-first (PWM_Minimum=32, PWM_Default=1365, PWM_Maximum=2983, PWM_Outdoor=3553).
 	backlight {
-		type = "soft";
+		type = "dcs";
 		panel-mode = "video";
+		min = <32>;
+		max = <2983>;
+		restore = <1365>;
+		bytes = <2>;
+		byte-order = "msb-first";
+	};
+
+	// Audio DSP reserved memory verified verbatim from stock P613XXS8CYE1 boot.img DTB
+	// (pil_adsp_region@91100000, size 0x2800000). Staged in firmware/gta4xlve/fw/adsp.*.
+	adsp {
+		firmware = "fw";
+		memory = <0x91100000>;
+		memory-size = <0x02800000>;
 	};
 
 	// PM6150 (SPMI slave 0): PON @ 0x800 (Power & Vol-Down RESIN).

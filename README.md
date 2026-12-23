@@ -18,11 +18,15 @@ Target OS: **iPadOS 27** (`arm64e` lowered via HakiOS `pacstrip` + EL0 fallback,
 | Battery / FG | Silicon Mitus SM5714 (`i2c4 @ 0x49/0x71`) | Planned |
 | Wi-Fi / BT | WCN3990 (MPSS) + WCN3991 (UART3) | Planned (`sm7150_mpss.c` / `bt_uart.c`) |
 
-## Samsung ABL Boot Notes (Zero-Repartitioning, Safe Dual-Boot)
+## Samsung ABL Boot & Zero-Repartitioning Layout
 
-- **Recovery-partition boot (`recovery.img`, 96 MiB):** Android's `boot`, `dtbo`, and GPT partition table stay completely untouched (eliminating GPT/FRP lockout risk).
-- **ABL `libufdt` requirement:** `tools/mk-samsung-recovery.py` packs OpenDuet + HakiOS payload with a base DTB compiled via `dtc -@ -p 4096` (`/__symbols__` + 4 KiB slack) and `dtbo/overlay-gta4xlve-fixups.dts` (`/__fixups__`) embedded as `recovery_dtbo`.
-- **Clean exit back to Android:** Writing `0x14 << 1` (`PON_RESTART_REASON_NORMALBOOT`) to PM6150 `PON_SOFT_RB_SPARE` clears `param[0..3]` (`PARAM_BOOT_RECOVERY_ENTER`) so rebooting from HakiOS returns straight to Android without looping into recovery.
+- **Keep TWRP / Lineage Recovery untouched in `recovery`:**
+  - Flash `boot-gta4xlve.img` (OpenDuet + `loader.efi` + XNU) to **`boot`** and `dtbo-gta4xlve-fixups.img` (685 bytes, `/__fixups__`) to **`dtbo`**.
+  - Normal power-on boots iPadOS 27; **Power + Volume Up** enters TWRP / Lineage Recovery anytime for ADB, backups, or restoring Android.
+- **Zero GPT repartitioning / zero FRP risk:**
+  - Never modify GPT, `efs`, `sec_efs`, `persist`, `modemst1/2`, or `steady`/`persistent` (FRP).
+  - Existing **`super` (8.28 GiB)** holds the read-only iPadOS 27 APFS system + cryptexes (`/dev/ufs_super`); existing **`userdata` (49 GiB)** holds writable `/private/var`.
+- **ABL `libufdt` requirement:** `tools/mk-samsung-boot.py` compiles the base DTB with `dtc -@ -p 4096` (`/__symbols__` + 4 KiB slack) and builds `dtbo-gta4xlve-fixups.img` from `dtbo/overlay-gta4xlve-fixups.dts` (`/__fixups__`).
 
 ## Usage with `tui2019/hakios-xnu-kernel` (`gta4xlve` branch)
 

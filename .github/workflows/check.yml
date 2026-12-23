@@ -37,4 +37,4 @@ jobs:
         run: |
           dtc -@ -I dts -O dtb -o /tmp/overlay-fixups.dtbo phone/dtbo/overlay-gta4xlve-fixups.dts
           strings /tmp/overlay-fixups.dtbo | grep -q "__fixups__"
-          python3 -m py_compile phone/tools/mk-samsung-recovery.py
+          python3 -m py_compile phone/tools/mk-samsung-boot.py phone/tools/mk-samsung-recovery.py
